@@ -1,0 +1,21 @@
+<%- include('partials/start',{title:'Branding & Tampilan',subtitle:'Atur identitas dan background terpisah untuk desktop dan HP.'}) %>
+<form class="panel" method="post" action="/pinktiger8008/settings">
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<h2>Identitas website</h2><div class="form-grid">
+<label>Nama website<input name="siteName" maxlength="100" value="<%= settings.siteName %>" required></label>
+<label>Footer<input name="footerText" maxlength="300" value="<%= settings.footerText %>"></label>
+<%- include('partials/asset',{label:'Logo website',name:'logoUrl',value:settings.logoUrl}) %>
+<%- include('partials/asset',{label:'Favicon (persegi)',name:'faviconUrl',value:settings.faviconUrl}) %>
+<label>Alt logo (nama logo sebenarnya)<input name="logoAlt" maxlength="200" value="<%= settings.logoAlt %>" placeholder="<%= settings.siteName %>"></label>
+<label>Lebar logo desktop (px)<input type="number" name="logoWidthDesktop" min="120" max="420" value="<%= settings.logoWidthDesktop %>"></label>
+<label>Tinggi maksimal logo desktop (px)<input type="number" name="logoHeightDesktop" min="40" max="150" value="<%= settings.logoHeightDesktop %>"></label>
+<label>Lebar logo mobile (px)<input type="number" name="logoWidthMobile" min="100" max="320" value="<%= settings.logoWidthMobile %>"></label>
+<label>Tinggi maksimal logo mobile (px)<input type="number" name="logoHeightMobile" min="35" max="120" value="<%= settings.logoHeightMobile %>"></label>
+</div><h2>Background</h2><div class="form-grid">
+<%- include('partials/asset',{label:'Background desktop',name:'desktopBackgroundUrl',value:settings.desktopBackgroundUrl}) %>
+<%- include('partials/asset',{label:'Background mobile',name:'mobileBackgroundUrl',value:settings.mobileBackgroundUrl}) %>
+<label>Gelap background (0–0,9)<input type="number" min="0" max=".9" step=".1" name="backgroundOpacity" value="<%= settings.backgroundOpacity %>"></label>
+<label>Interval slider (ms)<input type="number" min="2000" max="15000" step="100" name="sliderInterval" value="<%= settings.sliderInterval %>"></label>
+</div><p class="muted">Upload maksimum 5 MB per gambar. WebP disarankan; logo transparan dan favicon persegi paling sesuai.</p>
+<button class="primary" type="submit">Simpan perubahan</button></form>
+<%- include('partials/end') %>

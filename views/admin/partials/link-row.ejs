@@ -1,0 +1,10 @@
+<div class="editor-row" data-row>
+<div class="row-title"><strong>Shortlink</strong><button type="button" class="danger small-btn" data-remove>Hapus</button></div>
+<div class="form-grid">
+<label>Nama internal<input name="links[<%= i %>][label]" value="<%= item.label||'' %>" placeholder="Label"></label>
+<label>Slug<input name="links[<%= i %>][slug]" value="<%= item.slug||'' %>" maxlength="64" pattern="[a-z0-9][a-z0-9-]*" placeholder="kontak"></label>
+<label class="wide">URL tujuan<input type="url" name="links[<%= i %>][target]" value="<%= item.target||'' %>" placeholder="https://..."></label>
+<label class="check"><input type="checkbox" name="links[<%= i %>][active]" value="1" <%= item.active!==false?'checked':'' %>> Aktif</label>
+</div>
+<% if(item.slug){const link=(seo.origin||'')+'/go/'+item.slug; %><div class="copy-row"><code><%= link %></code><button type="button" class="small-btn" data-copy="<%= link %>">Salin</button></div><% } %>
+</div>

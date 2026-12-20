@@ -1,0 +1,118 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {buildSeo,publicOrigin,keywordAudit,verification}=require('../helpers/seo');
+const {siteQuality,normalizeRel,descriptiveAlt}=require('../helpers/quality');
+const {safeLink,validSlug,redirectTarget}=require('../helpers/urls');
+const {spawn,spawnSync}=require('node:child_process');
+const {mkdtemp,rm,readFile,writeFile}=require('node:fs/promises');
+const {tmpdir}=require('node:os');
+const {join}=require('node:path');
+const net=require('node:net');
+test('canonical, metadata, schema escaping and density',()=>{
+  assert.equal(publicOrigin('https://example.com/'),'https://example.com');
+  for(const u of ['javascript:x','https://example.com/p','https://a:b@example.com','https://example.com/?x=1'])assert.equal(publicOrigin(u),'');
+  const s={seoSiteUrl:'https://custom.example',seoTitle:'</script><script>x</script>'};
+  const seo=buildSeo(s,{SITE_URL:'https://main.example'});
+  assert.equal(seo.canonical,'https://main.example/');
+  assert.ok(!seo.jsonLd.includes('<'));
+  assert.equal(JSON.parse(seo.jsonLd)['@graph'][1].name,seo.title);
+  assert.equal(buildSeo({},{}).jsonLd,'');
+  assert.equal(buildSeo({seoIndex:false,seoFollow:false},{SITE_URL:'https://example.com'}).robots,'noindex, nofollow, max-image-preview:large');
+  assert.equal(keywordAudit({heading:'WA OMTOGEL',intro:'informasi WA OMTOGEL',extraText:'',focusKeyword:'wa omtogel',title:'WA OMTOGEL',description:'bantuan'}).count,2);
+});
+test('R3 audit, verification and content paragraphs',()=>{
+ assert.equal(verification('AbCd123XYZ'),'');
+ assert.equal(verification('ABC123DEF456'),'');
+ assert.equal(normalizeRel('sponsored nofollow'),'sponsored nofollow');
+ assert.equal(normalizeRel('javascript:alert(1)'),'');
+ assert.equal(descriptiveAlt('wkwkwk'),false);
+ assert.equal(descriptiveAlt('Banner 1'),false);
+ assert.equal(descriptiveAlt('Foto gedung kantor pada siang hari'),true);
+ const settings={seoSiteUrl:'https://example.com',seoIntro:'Paragraf satu.\n\nParagraf dua.',seoContactInfo:'Data yang dicantumkan oleh pengelola',seoSourceUrl:'https://example.com/referensi',seoSourceRel:'nofollow',buttons:[],navItems:[]};
+ const seo=buildSeo(settings,{});
+ assert.equal(seo.introParagraphs.length,2);
+ assert.equal(seo.sourceUrl,'https://example.com/referensi');
+ assert.equal(seo.sourceRel,'nofollow');
+ const audit=siteQuality(settings,seo,[{imageUrl:'http://example.com/a.png',altText:'Banner 1',active:true}]);
+ assert.equal(audit.find(x=>x.label==='Alt text banner').state,'review');
+ assert.equal(audit.find(x=>x.label==='Gambar HTTPS').state,'review');
+});
+test('safe URL validation',()=>{
+  for(const url of ['javascript:alert(1)','//evil.test','https://abc:pass@evil.test','/\\evil.test','https://example.com/<script>'])assert.equal(safeLink(url),'');
+  assert.equal(safeLink('/go/kontak'),'/go/kontak');
+  assert.equal(redirectTarget('/go/test'),'');
+  assert.equal(redirectTarget('https://example.com/'),'https://example.com/');
+  assert.ok(validSlug('wa-kontak'));assert.ok(!validSlug('bad/slug'));
+});
+test('R2 storage migration leaves existing settings and uploads intact',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'wa-migration-'));
+ try{
+  const old={siteName:'Existing site',logoUrl:'/media/saved.webp',seoTitle:'Existing title',seoDescription:'Existing description',seoIndex:false,buttons:[{name:'Existing button',link:'/go/existing',width:'full',active:true}],navItems:[]};
+  const oldSlides=[{title:'Old banner title',imageUrl:'/media/banner.webp',active:true}];
+  await writeFile(join(dir,'settings.json'),JSON.stringify(old));
+  await writeFile(join(dir,'sliders.json'),JSON.stringify(oldSlides));
+  const result=spawnSync(process.execPath,['-e',"const s=require('./helpers/storage');console.log(JSON.stringify({settings:s.getSettings(),slides:s.getSliders()}))"],{cwd:join(__dirname,'..'),env:{...process.env,DATA_DIR:dir},encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  const migrated=JSON.parse(result.stdout);
+  assert.equal(migrated.settings.siteName,'Existing site');
+  assert.equal(migrated.settings.seoIndex,false);
+  assert.equal(migrated.settings.logoUrl,'/media/saved.webp');
+  assert.equal(migrated.settings.logoWidthDesktop,260);
+  assert.equal(migrated.settings.buttons[0].link,'/go/existing');
+  assert.equal(migrated.slides[0].altText,'Old banner title');
+  assert.deepEqual(JSON.parse(await readFile(join(dir,'settings.json'),'utf8')),old);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+async function freePort(){const s=net.createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const p=s.address().port;await new Promise(r=>s.close(r));return p;}
+function csrf(html){return html.match(/name="_csrf" value="([a-f0-9]+)"/)?.[1];}
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZ1sAAAAASUVORK5CYII=','base64');
+test('real HTTP: homepage, auth, admin pages, uploads, CRUD, redirects and SEO', {timeout:30000},async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'wa-web-test-'));const port=await freePort();
+ const child=spawn(process.execPath,['app.js'],{env:{...process.env,PORT:String(port),NODE_ENV:'test',DATA_DIR:dir,SITE_URL:'',RAILWAY_PUBLIC_DOMAIN:'',GOOGLE_SITE_VERIFICATION:'',BING_SITE_VERIFICATION:'',ADMIN_ID:'testadmin',ADMIN_PASSWORD:'testonly',SESSION_SECRET:'test-secret'},stdio:['ignore','pipe','pipe']});
+ let logs='';child.stdout.on('data',b=>logs+=b);child.stderr.on('data',b=>logs+=b);
+ t.after(async()=>{if(child.exitCode===null){const done=new Promise(r=>child.once('exit',r));child.kill();await done;}await rm(dir,{recursive:true,force:true});});
+ const base='http://127.0.0.1:'+port,admin='/pinktiger8008';let res;
+ for(let i=0;i<100;i++){try{res=await fetch(base);break;}catch{await new Promise(r=>setTimeout(r,100));}}
+ assert.ok(res,logs);assert.equal(res.status,200);let html=await res.text();
+ assert.match(html,/<h1 id="page-heading">WA OMTOGEL<\/h1>/);assert.equal((html.match(/<h1\b/g)||[]).length,1);
+ assert.equal((html.match(/btn-full/g)||[]).length,2);assert.match(html,/PREDIKSI BOLA/);assert.match(html,/rel="icon"/);assert.match(html,/charset="UTF-8"/);assert.match(html,/style\.css\?v=[a-f0-9]{12}/);
+ assert.doesNotMatch(html,/rel="canonical"/);assert.equal((await fetch(base+'/sitemap.xml')).status,503);
+ assert.equal((await fetch(base+'/missing')).status,404);assert.equal((await fetch(base+'/healthz')).status,200);
+ assert.equal((await fetch(base+admin+'/seo',{redirect:'manual'})).status,302);
+ res=await fetch(base+admin+'/login');assert.equal(res.headers.get('x-robots-tag'),'noindex, nofollow');let cookie=res.headers.get('set-cookie').split(';')[0];let token=csrf(await res.text());assert.ok(token);
+ res=await fetch(base+admin+'/login',{method:'POST',redirect:'manual',headers:{cookie},body:new URLSearchParams({_csrf:token,adminId:'testadmin',password:'testonly'})});
+ assert.equal(res.status,302);assert.equal(res.headers.get('location'),admin);cookie=res.headers.get('set-cookie').split(';')[0];
+ res=await fetch(base+admin+'/settings',{headers:{cookie},redirect:'manual'});assert.equal(res.status,200,logs);token=csrf(await res.text());assert.ok(token);
+ const get=async(p,opts={})=>fetch(base+p,{...opts,headers:{cookie,...opts.headers},redirect:'manual'});
+ const post=async(p,fields)=>get(admin+p,{method:'POST',body:new URLSearchParams({_csrf:token,...fields})});
+ for(const page of ['/','/settings','/buttons','/sliders','/shortlinks','/seo'])assert.equal((await get(admin+page)).status,200,page+' '+logs);
+ assert.equal((await get(admin+'/settings',{method:'POST',body:new URLSearchParams()})).status,403);
+ assert.equal((await get(admin+'/media',{method:'POST',headers:{'content-type':'application/octet-stream','x-csrf-token':token},body:Buffer.from('invalid')})).status,415);
+ res=await get(admin+'/media',{method:'POST',headers:{'content-type':'application/octet-stream','x-csrf-token':token},body:png});
+ assert.equal(res.status,201,logs);const image=(await res.json()).url;
+ assert.match(image,/^\/media\/[a-f0-9]+\.png$/);assert.equal((await fetch(base+image)).status,200);
+ res=await post('/settings',{siteName:'OMTOGEL',logoUrl:image,faviconUrl:image,desktopBackgroundUrl:image,mobileBackgroundUrl:'/favicon.svg',backgroundOpacity:'0.2',logoWidthDesktop:'290',logoHeightDesktop:'95',logoWidthMobile:'220',logoHeightMobile:'72',logoAlt:'Logo gagak',sliderInterval:'2200',footerText:'Footer test'});assert.match(res.headers.get('location'),/saved=1/);
+ res=await post('/buttons',{'buttons[0][name]':'LOGIN','buttons[0][link]':'/go/tes','buttons[0][rel]':'sponsored nofollow','buttons[0][color]':'silver','buttons[0][width]':'full','buttons[0][active]':'1','buttons[0][order]':'1','nav[0][name]':'HOME','nav[0][link]':'/','nav[0][icon]':'home','nav[0][active]':'1'});assert.match(res.headers.get('location'),/saved=1/);
+ res=await post('/sliders',{sliderInterval:'2500','slides[0][title]':'Banner A','slides[0][altText]':'Pemandangan gedung dan taman','slides[0][imageUrl]':image,'slides[0][mobileImageUrl]':'/favicon.svg','slides[0][active]':'1','slides[0][order]':'1','slides[1][title]':'Banner B','slides[1][imageUrl]':image,'slides[1][active]':'1','slides[1][order]':'2'});assert.match(res.headers.get('location'),/saved=1/);
+ res=await post('/shortlinks',{'links[0][slug]':'tes','links[0][target]':'https://example.com/contact','links[0][active]':'1'});assert.match(res.headers.get('location'),/saved=1/);
+ res=await get('/go/tes');assert.equal(res.status,302);assert.equal(res.headers.get('location'),'https://example.com/contact');assert.match(res.headers.get('x-robots-tag'),/noindex/);
+ res=await post('/shortlinks',{'links[0][slug]':'dup','links[0][target]':'https://example.com','links[1][slug]':'dup','links[1][target]':'https://example.com'});assert.match(res.headers.get('location'),/error=/);
+ assert.equal((await get('/go/invalid')).status,404);
+ res=await post('/seo',{seoSiteUrl:'https://example.com/path'});assert.match(res.headers.get('location'),/error=/);
+ const seoData={seoSiteUrl:'https://example.com',seoTitle:'WA OMTOGEL - Test',seoDescription:'Deskripsi WA OMTOGEL',seoHeading:'WA OMTOGEL',seoIntro:'Intro test',seoFocusKeyword:'WA OMTOGEL',seoVerification:'google_test',seoBingVerification:'bing_test',seoIndex:'1',seoFollow:'1',seoSchema:'1',seoOgImage:image,seoOgImageAlt:'Gambar berbagi test',seoWebsiteName:'CariWeb test',seoSourceUrl:'https://example.com/referensi',seoSourceLabel:'Referensi test',seoSourceRel:'nofollow',seoContactInfo:'Informasi test',seoPublisher:'Publisher test',seoMaxImagePreview:'large'};
+ res=await post('/seo',seoData);assert.match(res.headers.get('location'),/saved=1/);
+ html=await(await fetch(base+'/?utm_source=test')).text();
+ assert.match(html,/<title>WA OMTOGEL - Test<\/title>/);assert.match(html,/rel="canonical" href="https:\/\/example.com\/"/);
+ assert.match(html,/content="google_test"/);assert.match(html,/content="bing_test"/);assert.match(html,/data-interval="2500"/);assert.match(html,/Banner B/);assert.match(html,/href="\/go\/tes"/);
+ assert.ok(html.includes('https://example.com'+image));assert.match(html,/alt="Logo gagak"/);assert.match(html,/--logo-desktop-width:290px/);assert.match(html,/alt="Pemandangan gedung dan taman"/);assert.match(html,/rel="sponsored nofollow"/);assert.match(html,/property="og:image:alt" content="Gambar berbagi test"/);assert.match(html,/https:\/\/example.com\/referensi/);assert.match(html,/Informasi test/);assert.match(html,/meta property="og:site_name" content="CariWeb test"/);
+ const gzipResponse=await fetch(base,{headers:{'accept-encoding':'gzip'}});assert.equal(gzipResponse.headers.get('content-encoding'),'gzip');
+const json=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);assert.equal(json['@graph'][2]['@type'],'Organization');
+ assert.match(await(await fetch(base+'/robots.txt')).text(),/Sitemap: https:\/\/example.com\/sitemap.xml/);
+ assert.match(await(await fetch(base+'/sitemap.xml')).text(),/<loc>https:\/\/example.com\/<\/loc>/);
+ const saved=JSON.parse(await readFile(join(dir,'settings.json'),'utf8'));assert.equal(saved.mobileBackgroundUrl,'/favicon.svg');
+ await post('/seo',{...seoData,seoIndex:'0',seoFollow:'0',seoSchema:'0'});
+ html=await(await fetch(base)).text();assert.match(html,/noindex, nofollow/);assert.doesNotMatch(html,/application\/ld\+json/);assert.doesNotMatch(await(await fetch(base+'/sitemap.xml')).text(),/<loc>/);
+ await post('/sliders',{sliderInterval:'3000'});assert.doesNotMatch(await(await fetch(base)).text(),/data-slider/);
+ await post('/shortlinks',{});assert.equal((await get('/go/tes')).status,404);
+ await post('/buttons',{});assert.doesNotMatch(await(await fetch(base)).text(),/class="main-btn/);
+});

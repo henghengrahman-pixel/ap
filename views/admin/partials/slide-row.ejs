@@ -1,0 +1,14 @@
+<div class="editor-row" data-row>
+<div class="row-title"><strong>Slide</strong><button type="button" class="danger small-btn" data-remove>Hapus</button></div>
+<div class="form-grid">
+<label>Judul internal<input name="slides[<%= i %>][title]" value="<%= item.title||'' %>" placeholder="Nama slide"></label>
+<label>Alt text gambar (deskripsi isi nyata)<input name="slides[<%= i %>][altText]" maxlength="200" value="<%= item.altText??item.title??'' %>" placeholder="Deskripsikan gambar secara singkat"></label>
+<label class="check"><input type="checkbox" name="slides[<%= i %>][decorative]" value="1" <%= item.decorative?'checked':'' %>> Gambar dekoratif (alt kosong)</label>
+<label>Label link bila gambar dekoratif<input name="slides[<%= i %>][linkLabel]" value="<%= item.linkLabel||'' %>" maxlength="150" placeholder="Tujuan link yang sebenarnya"></label>
+<label>Link saat diklik<input name="slides[<%= i %>][link]" value="<%= item.link||'#' %>" placeholder="https://..."></label>
+<%- include('asset',{label:'Banner desktop',name:'slides['+i+'][imageUrl]',value:item.imageUrl}) %>
+<%- include('asset',{label:'Banner mobile (opsional)',name:'slides['+i+'][mobileImageUrl]',value:item.mobileImageUrl}) %>
+<label>Hubungan link<select name="slides[<%= i %>][rel]"><% [['','Link biasa'],['nofollow','Nofollow (belum dipercaya)'],['sponsored','Sponsored (berbayar)'],['ugc','UGC (konten pengguna)'],['sponsored nofollow','Sponsored + nofollow'],['ugc nofollow','UGC + nofollow']].forEach(([value,label])=>{ %><option value="<%= value %>" <%= (item.rel||'')===value?'selected':'' %>><%= label %></option><% }) %></select></label>
+<label>Urutan<input type="number" name="slides[<%= i %>][order]" value="<%= item.order||1 %>" min="1" max="999"></label>
+<label class="check"><input type="checkbox" name="slides[<%= i %>][active]" value="1" <%= item.active!==false?'checked':'' %>> Aktif</label>
+</div></div>
