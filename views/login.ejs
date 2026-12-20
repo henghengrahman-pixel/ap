@@ -1,4 +1,0 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Login Admin</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/css/admin.css"></head><body class="login-page">
-<form class="login-card" method="post" action="/pinktiger8008/login"><div class="brand"><span class="brand-mark">O</span><div><strong>Website Manager</strong><small>Admin</small></div></div><h1>Masuk</h1><p>Masukkan ID dan password admin.</p><% if(error){ %><div class="alert error">ID atau password salah.</div><% } %>
-<input type="hidden" name="_csrf" value="<%= csrf %>"><label>ID Admin<input name="adminId" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Login</button></form>
-</body></html>

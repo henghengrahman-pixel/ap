@@ -1,9 +1,0 @@
-<%- include('partials/start',{title:'Slider Banner',subtitle:'Atur banner desktop dan mobile yang bergeser otomatis.'}) %>
-<form class="panel" method="post" action="/pinktiger8008/sliders"><input type="hidden" name="_csrf" value="<%= csrf %>">
-<label class="compact-field">Interval rotasi (milidetik)<input type="number" min="2000" max="15000" step="100" name="sliderInterval" value="<%= settings.sliderInterval %>"></label>
-<p class="muted">Rasio banner sesuai referensi 900 × 514. Jika gambar mobile kosong, desktop digunakan. Gambar dipotong mengikuti rasio bingkai.</p>
-<div id="slide-list" class="editor-list"><% sliders.forEach((item,i)=>{ %><%- include('partials/slide-row',{item,i}) %><% }) %></div>
-<button class="secondary" type="button" data-add="slide-list" data-template="slide-template">+ Tambah slide</button>
-<div class="save-area"><button class="primary" type="submit">Simpan slider</button></div></form>
-<template id="slide-template"><%- include('partials/slide-row',{item:{order:1},i:'__INDEX__'}) %></template>
-<%- include('partials/end') %>

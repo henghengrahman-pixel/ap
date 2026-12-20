@@ -1,9 +1,0 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="csrf-token" content="<%= csrf %>"><title><%= title %> | Admin</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/css/admin.css"><script src="/js/admin.js" defer></script></head><body class="admin-page">
-<aside class="sidebar"><div class="brand"><span class="brand-mark">O</span><div><strong><%= settings.siteName %></strong><small>Website Manager</small></div></div>
-<nav aria-label="Menu admin">
-<% [['dashboard','/','Dashboard'],['settings','/settings','Branding & Tampilan'],['buttons','/buttons','Tombol & Navigasi'],['sliders','/sliders','Slider Banner'],['shortlinks','/shortlinks','Shortlink'],['seo','/seo','SEO Manager']].forEach(n=>{ %><a href="/pinktiger8008<%= n[1] %>" <%= page===n[0]?'aria-current=page':'' %>><%= n[2] %></a><% }) %>
-</nav><a class="view-site" href="/" target="_blank" rel="noopener">Lihat website ↗</a><form method="post" action="/pinktiger8008/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="logout" type="submit">Keluar</button></form>
-</aside>
-<main class="admin-main"><header class="page-header"><div><h1><%= title %></h1><p><%= subtitle %></p></div></header>
-<% if(saved){ %><div class="alert success" role="status">Pengaturan berhasil disimpan.</div><% } %>
-<% if(error){ %><div class="alert error" role="alert"><%= error %></div><% } %>
