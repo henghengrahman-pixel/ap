@@ -1,0 +1,8 @@
+<%- include('partials/start',{title:'Shortlink',subtitle:'Kelola URL pendek dengan tujuan yang ditentukan admin.'}) %>
+<form class="panel" method="post" action="/pinktiger8008/shortlinks"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<p class="muted">Format: /go/nama. Redirect 302 agar tujuan dapat diperbarui. Shortlink tidak masuk sitemap dan bukan halaman SEO. Gunakan tujuan yang sah dan transparan.</p>
+<div class="editor-list" id="link-list"><% shortlinks.forEach((item,i)=>{ %><%- include('partials/link-row',{item,i,seo}) %><% }) %></div>
+<button class="secondary" type="button" data-add="link-list" data-template="link-template">+ Tambah shortlink</button>
+<div class="save-area"><button class="primary" type="submit">Simpan shortlink</button></div></form>
+<template id="link-template"><%- include('partials/link-row',{item:{},i:'__INDEX__',seo}) %></template>
+<%- include('partials/end') %>

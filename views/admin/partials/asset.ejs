@@ -1,0 +1,9 @@
+<div class="asset-field" data-asset>
+  <label><%= label %><input type="text" name="<%= name %>" value="<%= value||'' %>" placeholder="https://... atau upload gambar" data-asset-url></label>
+  <div class="asset-tools">
+    <label class="upload-button">Upload gambar<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon,.ico" data-upload hidden></label>
+    <button type="button" class="small-btn" data-clear>Hapus</button>
+    <span class="asset-status" data-upload-status role="status"></span>
+  </div>
+  <div class="asset-preview" <%= value?'':'hidden' %>><img alt="Preview <%= label %>" <% if(value){ %>src="<%= value %>"<% } %> loading="lazy" data-preview></div>
+</div>

@@ -1,0 +1,14 @@
+<%- include('partials/start',{title:'Dashboard',subtitle:'Kelola tampilan website dan SEO dari satu dashboard.'}) %>
+<div class="stats-grid">
+<div class="stat"><span>Tombol aktif</span><strong><%= settings.buttons.filter(b=>b.active!==false).length %></strong></div>
+<div class="stat"><span>Banner aktif</span><strong><%= sliders.filter(s=>s.active!==false&&(s.imageUrl||s.mobileImageUrl)).length %></strong></div>
+<div class="stat"><span>Shortlink aktif</span><strong><%= shortlinks.filter(s=>s.active!==false).length %></strong></div>
+</div><div class="panel"><h2>Konfigurasi</h2>
+<div class="status-row"><span>Domain canonical</span><strong><%= seo.canonical||'Belum diatur' %></strong></div>
+<div class="status-row"><span>Indexing</span><strong><%= seo.index?'Index':'Noindex' %></strong></div>
+<div class="status-row"><span>Structured data</span><strong><%= seo.jsonLd?'Aktif':'Belum tersedia' %></strong></div>
+<div class="status-row"><span>Logo & favicon</span><strong><%= settings.logoUrl?'Logo kustom':'Logo teks' %> · <%= settings.faviconUrl?'Favicon kustom':'Favicon default' %></strong></div>
+<div class="status-row"><span>Background desktop / mobile</span><strong><%= settings.desktopBackgroundUrl?'Diatur':'Hitam' %> / <%= settings.mobileBackgroundUrl?'Diatur':'Default' %></strong></div>
+<div class="link-actions"><a class="primary" href="/pinktiger8008/settings">Atur tampilan</a><a class="secondary" href="/pinktiger8008/seo">SEO Manager</a></div>
+</div>
+<%- include('partials/end') %>

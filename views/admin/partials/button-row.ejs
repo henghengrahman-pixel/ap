@@ -1,0 +1,12 @@
+<div class="editor-row" data-row>
+  <div class="row-title"><strong>Tombol</strong><button type="button" class="danger small-btn" data-remove>Hapus</button></div>
+  <div class="form-grid">
+    <label>Nama<input name="buttons[<%= i %>][name]" value="<%= item.name||'' %>" placeholder="Nama tombol"></label>
+    <label>Tujuan<input name="buttons[<%= i %>][link]" value="<%= item.link||'#' %>" placeholder="https://... atau /go/nama"></label>
+    <label>Warna<select name="buttons[<%= i %>][color]"><option value="silver" <%= item.color!=='red'?'selected':'' %>>Silver</option><option value="red" <%= item.color==='red'?'selected':'' %>>Merah</option></select></label>
+    <label>Lebar<select name="buttons[<%= i %>][width]"><option value="half" <%= item.width!=='full'?'selected':'' %>>Setengah</option><option value="full" <%= item.width==='full'?'selected':'' %>>Penuh</option></select></label>
+    <label>Urutan<input type="number" min="1" max="999" name="buttons[<%= i %>][order]" value="<%= item.order||1 %>"></label>
+    <%- include('asset',{label:'Ikon tombol (opsional)',name:'buttons['+i+'][imageUrl]',value:item.imageUrl}) %>
+    <label class="check"><input type="checkbox" name="buttons[<%= i %>][active]" value="1" <%= item.active!==false?'checked':'' %>> Aktif</label>
+  </div>
+</div>
